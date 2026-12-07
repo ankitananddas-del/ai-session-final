@@ -1,0 +1,327 @@
+
+❯ ok so now we have a problem statement below
+  read this first we will be making a comprehensive plan an execution for this
+  first read this and ask as many questions as you want to resolve any gaps in
+  undestanding
+  Create a product to solve this problem statement:
+  When a production system goes down, engineering teams need to coordinate
+  people, understand what's broken, communicate updates, track actions, and
+  document what happened.
+
+  Listed 1 directory (ctrl+o to expand)
+
+● The project folder is empty, so I'm starting from scratch, and I have a few
+  rounds of questions on context and constraints before planning. The problem
+  statement covers five jobs: coordinating people, finding what's broken,
+  communicating updates, tracking actions, and documenting outcomes. · summary
+
+● Answered Claude's questions:
+  ⎿  · What is this being built for? The answer sets how polished it needs to be
+     and how it will be judged. → Internal tool for my team
+     · How much time do we have to build it? → A few hours
+     · How central should AI (Claude) be to the product? → AI-native (core)
+     · Do you have a preferred tech stack, or should I pick one? → Python
+     backend + React
+
+● Got it: an internal tool, a few hours of build time, AI at the core, and a
+  Python backend with React. Next, scope and how it fits into your team's
+  workflow:
+
+● Answered Claude's questions:
+  ⎿  · Where does your team coordinate during incidents today, and where should
+     this tool live? → Web app + email/webhook notify
+     · How should incidents get started? → Manual + alert webhook
+     · Which AI capabilities matter most? With only a few hours, I'll build the
+     top ones fully and stub the rest. → Live summary + status updates, Auto
+     action-item extraction, Postmortem generation
+     · How should people be identified in the tool? → Simple login
+
+● Last round, on the technical and operational details:
+
+● Answered Claude's questions:
+  ⎿  · How will we call Claude for the AI features? → Anthropic API key
+     · Where should notifications and status updates go? → Email (SMTP), Google
+     Chat webhook, MS Teams webhook
+     · Several responders will look at the same incident at once. How live
+     should the war-room view be? → Live via WebSockets/SSE (Recommended)
+     · How should it run and store data? → Local dev + SQLite
+
+● One more short round on the incident workflow itself, since these decide the
+  data model:
+
+● Answered Claude's questions:
+  ⎿  · Which incident roles should the tool support? → Standard set
+     (Recommended)
+     · Should there be a service catalog (services, their owners, and on-call
+     contacts), so 'what's broken' maps to 'who to pull in'? → Yes, simple
+     catalog (Recommended)
+     · Should there be a read-only status page for non-engineers, such as
+     leadership or support? → Yes, internal status page
+     · Severity and lifecycle: are standard defaults OK? → Use defaults
+     (Recommended)
+
+  Wrote 2 memories (ctrl+o to expand)
+
+● I've got what I need to write the plan. Here's what I understood, so you can
+  correct anything before I go further.
+
+  What we're building
+
+  An AI-first incident "war room" for your team. It's an internal web app with a
+  Python backend (FastAPI), a React frontend, and SQLite, run locally.
+
+  The problem statement lists five jobs. Here's how each one is covered:
+
+  ┌───────────────┬─────────────────────────────────────────────────────────┐
+  │      Job      │                    How it's covered                     │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ Login accounts. Standard roles per incident: Incident   │
+  │ Coordinate    │ Commander, Tech/Ops Lead, Comms Lead, Scribe and        │
+  │ people        │ responders. A service catalog suggests who to pull in   │
+  │               │ based on which services are affected.                   │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ Incidents are declared manually or arrive from an alert │
+  │ Understand    │  webhook. Each one has a severity (SEV1–4), a list of   │
+  │ what's broken │ affected services, and a live timeline. An AI summary   │
+  │               │ of "what we know so far" stays up to date.              │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ AI drafts each stakeholder update and a person approves │
+  │ Communicate   │  it before it goes out. It's sent to email, Google Chat │
+  │ updates       │  and MS Teams, and also appears on a read-only internal │
+  │               │  status page.                                           │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │               │ AI reads the timeline notes and suggests tasks with     │
+  │ Track actions │ owners. People accept or edit them. Tasks update live   │
+  │               │ for everyone viewing the incident.                      │
+  ├───────────────┼─────────────────────────────────────────────────────────┤
+  │ Document what │ One click generates a blameless postmortem draft from   │
+  │  happened     │ the timeline, tasks and updates. It's editable and      │
+  │               │ exportable.                                             │
+  └───────────────┴─────────────────────────────────────────────────────────┘
+
+  Things I'm flagging
+
+  1. The scope is tight for a few hours. Each piece is small, but there are
+     about ten of them. I'll split the work into tiers. P0 is the complete core
+     flow: login, declare incident, war room, live updates, the three AI
+     features and one notification channel. P1 adds the alert webhook, the other
+     notification channels and the status page. If time runs short, P1 is what
+     gets cut, and the core still works end to end.
+  2. Live updates will use server-sent events, not WebSockets. People make
+     changes through normal API calls, so the server only needs to push changes
+     out. That's simpler to build in FastAPI and works the same for your team.
+  3. The AI only sees what's typed into the timeline. There's no Slack
+     integration, so responders post notes, findings and commands in the war
+     room. Those notes are what the AI summarises and pulls tasks from. Everyone
+     has to work in the tool for this to pay off.
+  4. AI drafts, people approve. Nothing the AI writes is sent or saved as final
+     until someone confirms it.
+  5. I'll need secrets at runtime, not now. That means ANTHROPIC_API_KEY, SMTP
+     credentials and the Google Chat and Teams webhook URLs. They'll go in a
+     .env file. Until they're set, the app uses a mock mode so it still runs.
+
+  Small questions (answer any you care about; otherwise I'll use these defaults)
+
+  - Name: I'll use something like "Warroom" unless you have a name in mind.
+  - Look: a plain dark UI, or Coditas branding?
+  - Alert formats: I'll accept a generic JSON payload plus Prometheus
+    Alertmanager. Tell me if you use Grafana, Sentry, Datadog or another source.
+  - Postmortem export: Markdown by default. Do you also need PDF or Google Docs?
+
+  If this all looks right, I'll write the full plan next: architecture, data
+  model, API, screens, AI prompt design, the build order by tier, and a demo
+  script.
+
+❯ 1. Use warroom
+  2. plain dark UI
+  3. go with you default
+  4. only markdown
+  Ok as now we have got basic requirements clear
+  we will first make the below changes
+  # Prompt — Write the project specification (spec.md + README.md)
+
+  ## 1. Task
+
+  Write two documents for a new project, **Incident War Room (IWR)**:
+
+  1. **`spec.md`**: the full product specification. Someone who has never heard
+  of the project should be able to read it and understand what the system is,
+  who uses it, what it must do, and how it behaves in every situation that
+  matters. Engineering managers, on-call engineers, communications staff and
+  future builders should all be able to agree on it before any design or build
+  decisions are made.
+  2. **`README.md`**: a short entry point (one to two pages). It covers what
+  IWR is and why it exists, who it is for, a one-line summary of each module,
+  what is in and out of scope, and a pointer to `spec.md` for detail.
+
+  `spec.md` must contain these sections, in this order:
+
+  1. **Overview**: what the product is, in one paragraph.
+  2. **Problem statement**: what happens today and why it is a problem.
+  3. **Goals**: each with a short, measurable success indicator.
+  4. **Non-goals**: what this version deliberately does not do.
+  5. **Users and roles**: two kinds of role. **Account roles** (what a person
+  can do in the system at all) and **incident roles** (what a person does in
+  one incident). For each role give a persona, what they need, what they can
+  see (scope) and what they can do. Explain how one person can hold several
+  roles, both across incidents and within one incident.
+  6. **Glossary**: the domain terms used in the document (incident, severity,
+  alert, alert source, declare, acknowledge, affected service, service catalog,
+  service owner, war room, timeline, timeline entry, incident role, Incident
+  Commander, responder, stakeholder, status update, update cadence, approval,
+  situation summary, AI suggestion, task, follow-up action, postmortem,
+  blameless, false alarm, duplicate alert, merge, reopen, time to acknowledge,
+  time to resolve, and so on).
+  7. **The incident lifecycle**: every status an incident can be in, the
+  allowed moves between statuses, who or what triggers each move, and which
+  statuses are final. Also describe the separate lifecycles of a **status
+  update** (draft to sent), a **task** and a **postmortem**. Describe each in
+  words and in a simple table; plain diagrams are optional.
+  8. **How AI assists**: the principles that apply to every AI feature (see
+  §2.5). Gi
+  ──── (188 lines hidden) ─────────────────────────────────────────────────────
+  n queues, background jobs, caches, servers, prompts, embeddings or front end
+  versus back end. Describe alert intake as "alerts arriving automatically from
+  a connected monitoring tool".
+  2. **Describe behaviour, not implementation.** Say what the system does and
+  guarantees, never how. For example, write "the summary refreshes within 60
+  seconds of a new note", not how it is triggered. Write "text inside alerts
+  never changes how the assistant behaves", not how that is prevented. Write
+  "records can only be added and tampering can be detected", not how that is
+  enforced.
+  3. **No technical planning.** Leave out milestones, sprints, timelines,
+  estimates, team structure, build order, testing strategy, deployment,
+  environments and tooling. Priorities (Must / Should / Could / Later) and
+  in-scope versus out-of-scope are allowed, because they are product decisions.
+  4. **Named business systems are allowed only as business facts.** "Approved
+  updates are posted to the team's Microsoft Teams channel" is fine; how the
+  connection works is not.
+  5. **Keep the rules exact.** Use the numbers, defaults, ranges and roles
+  given in §2. If something is missing or ambiguous, do not invent a rule
+  silently. List it under "Open questions" with a suggested default. Known gaps
+  include: the wording of the SEV1–SEV4 definitions, whether the status page
+  needs sign-in, whether SEV1 updates need a second approver, which monitoring
+  tools are connected first, whether incident content may be processed by an AI
+  service outside the company, and retention periods.
+  6. **AI behaviour in outcomes.** For every AI feature, state what it
+  produces, what it uses, how it is labelled, what a person must do before it
+  takes effect, and what happens when it is wrong or unavailable. Refer to the
+  `AI-P-xx` principles.
+  7. **Make everything traceable.** Give every capability, business rule, AI
+  principle, notification and quality expectation a stable ID, and use those
+  IDs in user stories and cross-references.
+  8. **Plain language.** Write for engineers, communications staff and
+  managers. Define every domain term in the glossary on first use. Prefer
+  tables for rules, roles, notifications and retention. Use Given / When / Then
+  for acceptance criteria.
+  9. **Two files only:** `spec.md` and `README.md`, in Markdown. The README
+  must not repeat the spec. It summarises the spec and links to it.
+  10. **Before you finish,** read both documents once more against constraints
+  1–3 and remove any technical word or plan that slipped in.
+
+● I'll write both documents now. To keep spec.md manageable, I'll draft it in
+  sections in the scratchpad, join them, and then scan the result for anything
+  technical that slipped in.
+
+  Made 6 scratchpad edits +1879 (ctrl+o to expand)
+
+● All six sections of the spec are drafted. Next I'll fix one cross-reference,
+  join the sections into spec.md, scan it for technical terms, and then write
+  the README.
+
+  Made 2 scratchpad edits +3 -2, ran 1 shell command (ctrl+o to expand)
+
+● The scan turned up a few words to change, including "Payments API" and "Ledger
+  DB" hinting at technology, plus "prompted" and a stray "fields." I'm checking
+  where "prompt" appears before fixing them. · summary
+
+  Searched for 1 pattern, ran 1 shell command (ctrl+o to expand)
+
+● The scan is clean. Next I'll check that every ID the spec refers to is
+  actually defined somewhere.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Every one of the 764 referenced IDs is defined. Next I'll check that no ID is
+  defined twice.
+
+  Searched for 1 pattern (ctrl+o to expand)
+
+● The only IDs that appear twice are the notification IDs, which is intended:
+  each one is listed once in the matrix and once in the catalogue. Now the
+  README.
+
+● Write(README.md)
+  ⎿  Wrote 82 lines to README.md
+      1 # Incident War Room (IWR)
+      2
+      3 **An AI-first war room for production incidents, used only inside
+         the company.**
+      4
+      5 > The full product specification is in **[spec.md](spec.md)**. Th
+        is page is a summary. Where the two differ, the spec is right.
+      6
+      7 ## What IWR is
+      8
+     … +74 lines (ctrl+o to expand)
+
+● Last step: the same technical-word scan on the README, plus a check that its
+  links into the spec point at real headings.
+
+  Ran 1 shell command, wrote 1 memory (ctrl+o to expand)
+
+● Written for: engineering managers, on-call engineers, communications staff and
+  future builders who need to agree on the product before any design or build
+  decisions.
+
+  I've written both documents in the project folder:
+
+  - spec.md (about 1,900 lines) has the 14 sections in the order you asked for.
+    Each module section has its capabilities with priorities, business rules
+    with defaults and allowed ranges, Given/When/Then stories, edge cases and
+    the exact wording of user-facing messages.
+  - README.md is about two pages: what IWR is and why, who it's for, one line
+    per module, what's in and out of scope, and links into the spec.
+
+  Checks I ran:
+  - Cross-references: every one of the 764 IDs the spec refers to is defined,
+    and no ID is defined twice except the notification IDs. Those appear once in
+    the matrix and once in the catalogue, which is intended.
+  - Technical words: I scanned both files and replaced what got through, such as
+    the example service names "Payments API" and "Ledger DB" and AI-sounding
+    uses of "prompt".
+
+  Where I filled gaps instead of guessing silently:
+  - Tagged items: anything not in your brief is tagged (proposed), about 40
+    items.
+  - Assumptions: 14 interpretations are listed in §14.1. For example, a declared
+    incident starts in Investigating, and at most one Tech/Ops Lead, Comms Lead
+    and Scribe per incident.
+  - Open questions: 27 are listed in §14.2, each with a suggested default and
+    who should decide. They include the six gaps your brief named.
+  - Missing rules: some gaps would have left the spec contradictory without a
+    rule:
+    - who gets notified when an alert first creates an incident;
+    - who can dismiss an incident nobody has acknowledged yet;
+    - how restricted incidents merge;
+    - whether downgrading to SEV3 lets an incident skip its required postmortem.
+
+  Things to check:
+  1. AI off at launch (OQ-21): I wrote that AI features stay switched off until
+     someone confirms that sending incident content to an AI service outside the
+     company is allowed. This is the most consequential default in the spec.
+  2. Postmortem export: you chose Markdown, but the spec says "a shareable
+     document" because your brief bans naming file formats. Markdown stays the
+     build decision.
+  3. Dark appearance: it's a Should, with a note that you prefer it as the
+     default.
+  4. "Backend engineer": I kept this persona wording from your brief, even
+     though the brief also bans mentioning front end versus back end. Change it
+     if you want the spec strictly free of technical terms.
+
+  A git repository appeared in the folder while I was working. I haven't
+  committed anything.
+
+  The next step is the build plan, which can now refer to these IDs. Answering
+  the AI-processing question and the severity wording first would settle the
+  parts that affect the build most.
